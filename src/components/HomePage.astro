@@ -1,0 +1,185 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ShowcaseFrame from "./ShowcaseFrame.astro";
+import FeatureSplit from "./FeatureSplit.astro";
+import Button from "./Button.astro";
+import { COPY, type Locale } from "../i18n/content";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const h = COPY[locale].home;
+const prefix = locale === "vi" ? "/vi" : "";
+
+const highlightPhrase =
+  locale === "vi" ? "không thu thập dữ liệu ngầm" : "no telemetry";
+
+function splitHighlight(text: string, phrase: string) {
+  const idx = text.indexOf(phrase);
+  if (idx === -1) return { before: text, match: "", after: "" };
+  return {
+    before: text.slice(0, idx),
+    match: text.slice(idx, idx + phrase.length),
+    after: text.slice(idx + phrase.length),
+  };
+}
+---
+
+<BaseLayout
+  title={h.metaTitle}
+  description={h.metaDesc}
+  locale={locale}
+  currentPath={locale === "vi" ? "/vi/" : "/"}
+>
+  <!-- 1. Hero — Dedicated Full-Viewport Opening (nothing peeks from below) -->
+  <section class="mx-auto flex min-h-[calc(100dvh-64px)] w-full max-w-[1400px] items-center px-5 py-12 sm:px-8 lg:px-10">
+    <div class="grid w-full items-center gap-12 lg:grid-cols-12 lg:gap-10">
+      <div class="lg:col-span-5 hero-enter-copy">
+        <h1 class="text-4xl font-semibold tracking-[-0.035em] text-[var(--fg-primary)] sm:text-5xl xl:text-[56px] leading-[1.06]">
+          {h.headline}
+        </h1>
+        <p class="mt-6 max-w-lg text-base leading-relaxed text-[var(--fg-secondary)] sm:text-lg">
+          {h.subtitle}
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3.5">
+          <Button variant="primary" size="lg" href={`${prefix}/download`}>
+            {h.primaryCta}
+          </Button>
+          <Button variant="secondary" size="lg" href={`${prefix}/security`}>
+            {h.secondaryCta}
+          </Button>
+        </div>
+      </div>
+
+      <!-- Dual-device overlap stage (scaled down 10% cleanly) with unified studio backlight halo -->
+      <div class="lg:col-span-7 stage-spotlight-wrap">
+        <div class="stage-spotlight-beam" aria-hidden="true"></div>
+        <div class="relative mx-auto w-[90%] pb-10 sm:pb-12 pr-2 sm:pr-5">
+          <div class="w-[88%] sm:w-[86%] hero-enter-laptop">
+            <ShowcaseFrame
+              kind="laptop"
+              src="/screenshots/hero-desktop-dark.png"
+              lightSrc="/screenshots/hero-desktop-light.png"
+              alt={h.heroAlt}
+              priority={true}
+            />
+          </div>
+
+          <div class="hero-phone-compact hero-enter-phone absolute right-0 bottom-0 z-10 w-[33%] min-w-[140px] max-w-[225px]">
+            <ShowcaseFrame
+              kind="phone"
+              src="/screenshots/hero-mobile-dark.png"
+              lightSrc="/screenshots/hero-mobile-light.png"
+              alt={h.mobile.alt}
+              priority={true}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Core Promise — Dedicated spacious section below the fold -->
+  <section class="mx-auto w-full max-w-[1400px] px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
+    <div class="grid gap-10 border-t border-[var(--border-hairline)] pt-14 md:grid-cols-3 md:gap-12">
+      {h.pillars.map((item, idx) => {
+        const delayClass = `pillar-delay-${idx}`;
+        const parts = splitHighlight(item.body, highlightPhrase);
+        return (
+          <div class={`pillar-reveal ${delayClass}`}>
+            <h2 class="text-base font-medium tracking-tight text-[var(--fg-primary)] sm:text-lg">
+              {item.title}
+            </h2>
+            <p class="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+              {parts.match ? (
+                <>
+                  {parts.before}
+                  <span class="font-medium text-[var(--fg-primary)] underline decoration-[#0185c6] decoration-[1.5px] underline-offset-4">
+                    {parts.match}
+                  </span>
+                  {parts.after}
+                </>
+              ) : (
+                item.body
+              )}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- 3. Feature 1 — 2FA Authenticator & Passkeys -->
+  <FeatureSplit
+    title={h.totp.title}
+    body={h.totp.body}
+    kind="laptop"
+    src="/screenshots/feature-2fa-hub.png"
+    alt={h.totp.alt}
+  />
+
+  <!-- 4. Feature 2 — Bring Your Own Cloud Sync -->
+  <FeatureSplit
+    title={h.sync.title}
+    body={h.sync.body}
+    kind="laptop"
+    src="/screenshots/feature-cloud-sync.png"
+    alt={h.sync.alt}
+    reversed={true}
+  >
+    <ul class="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--border-hairline)] pt-5 text-sm text-[var(--fg-muted)]">
+      {h.sync.providers.map((p) => (
+        <li>{p}</li>
+      ))}
+    </ul>
+  </FeatureSplit>
+
+  <!-- 5. Feature 3 — Windows & Android Together -->
+  <FeatureSplit
+    title={h.mobile.title}
+    body={h.mobile.body}
+    kind="phone"
+    src="/screenshots/hero-mobile-dark.png"
+    lightSrc="/screenshots/hero-mobile-light.png"
+    alt={h.mobile.alt}
+    borderedTop={true}
+  >
+    <ul class="mt-8 space-y-3 border-t border-[var(--border-hairline)] pt-6 text-sm text-[var(--fg-secondary)]">
+      {h.mobile.points.map((pt) => (
+        <li class="flex items-start gap-3">
+          <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400 dark:bg-zinc-500" aria-hidden="true"></span>
+          <span>{pt}</span>
+        </li>
+      ))}
+    </ul>
+  </FeatureSplit>
+
+  <!-- 6. Quiet Closing CTA -->
+  <section class="mx-auto w-full max-w-[1400px] px-5 pt-20 pb-8 sm:px-8 sm:pt-28 lg:px-10">
+    <div class="border-t border-[var(--border-hairline)] pt-16 text-left sm:flex sm:items-end sm:justify-between sm:gap-10 reveal">
+      <div class="max-w-xl">
+        <h2 class="text-2xl font-semibold tracking-[-0.025em] text-[var(--fg-primary)] sm:text-4xl">
+          {h.closing.title}
+        </h2>
+        <p class="mt-4 text-base text-[var(--fg-secondary)]">
+          {h.closing.body}
+        </p>
+      </div>
+      <div class="mt-8 flex flex-wrap items-center gap-3 sm:mt-0">
+        <Button variant="primary" size="lg" href={`${prefix}/download`}>
+          {h.closing.primaryCta}
+        </Button>
+        <Button
+          variant="secondary"
+          size="lg"
+          href="https://github.com/PassVisor/PassVisor"
+          external={true}
+        >
+          {h.closing.secondaryCta}
+        </Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,234 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "./Button.astro";
+import SpotlightCard from "./SpotlightCard.astro";
+import CodeCopyBox from "./CodeCopyBox.astro";
+import { COPY, type Locale } from "../i18n/content";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const d = COPY[locale].download;
+const RELEASES_FALLBACK = "https://github.com/PassVisor/PassVisor/releases/latest";
+---
+
+<BaseLayout
+  title={d.metaTitle}
+  description={d.metaDesc}
+  locale={locale}
+  currentPath={locale === "vi" ? "/vi/download" : "/download"}
+>
+  <section class="mx-auto max-w-5xl px-5 pt-16 pb-20 sm:px-8 sm:pt-24">
+    <div class="max-w-2xl">
+      <h1 class="text-3xl font-semibold tracking-[-0.03em] text-[var(--fg-primary)] sm:text-5xl">
+        {d.title}
+      </h1>
+      <p class="mt-4 text-base leading-relaxed text-[var(--fg-secondary)]">
+        {d.subtitle}
+      </p>
+      <p class="mt-4 font-mono text-xs text-[var(--fg-muted)] tabular-nums" data-release-meta>
+        {d.loadingVersion}
+      </p>
+    </div>
+
+    <div class="mt-12 grid gap-6 lg:grid-cols-12">
+      <!-- Primary Windows Direct Download Card -->
+      <SpotlightCard class="lg:col-span-7">
+        <h2 class="text-xl font-semibold tracking-tight text-[var(--fg-primary)]">
+          {d.windowsTitle}
+        </h2>
+        <p class="mt-2 text-sm text-[var(--fg-secondary)]">
+          {d.windowsInstallerNote}
+        </p>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <Button variant="primary" size="lg" href={RELEASES_FALLBACK} data-asset-link="exe">
+            <span>{d.windowsInstaller}</span>
+            <span data-asset-size="exe" class="font-mono text-xs opacity-70 tabular-nums"></span>
+          </Button>
+
+          <Button variant="secondary" size="lg" href={RELEASES_FALLBACK} data-asset-link="msi" class="px-4">
+            <span>{d.windowsMsi}</span>
+            <span data-asset-size="msi" class="font-mono text-xs opacity-70 tabular-nums"></span>
+          </Button>
+        </div>
+
+        <div class="mt-7 border-t border-[var(--border-hairline)] pt-6">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="text-sm font-medium text-[var(--fg-primary)]">{d.windowsPortable}</h3>
+              <p class="mt-1 text-xs text-[var(--fg-secondary)]">{d.windowsPortableNote}</p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              href={RELEASES_FALLBACK}
+              data-asset-link="portable"
+              class="h-10 shrink-0 px-4 text-[var(--fg-primary)]"
+            >
+              <span>{d.windowsPortable}</span>
+              <span data-asset-size="portable" class="font-mono opacity-70 tabular-nums"></span>
+            </Button>
+          </div>
+        </div>
+      </SpotlightCard>
+
+      <!-- Android & Browser Extension Stack -->
+      <div class="flex flex-col gap-6 lg:col-span-5">
+        <SpotlightCard class="flex-1 p-7">
+          <h2 class="text-xl font-semibold tracking-tight text-[var(--fg-primary)]">
+            {d.androidTitle}
+          </h2>
+          <p class="mt-2 text-sm text-[var(--fg-secondary)]">
+            {d.androidApkNote}
+          </p>
+          <div class="mt-6 flex flex-col gap-2.5">
+            <Button variant="primary" size="md" href={RELEASES_FALLBACK} data-asset-link="apk">
+              <span>{d.androidApk}</span>
+              <span data-asset-size="apk" class="font-mono text-xs opacity-70 tabular-nums"></span>
+            </Button>
+            <span class="text-center text-xs text-[var(--fg-muted)]">{d.androidPlay}</span>
+          </div>
+        </SpotlightCard>
+
+        <SpotlightCard class="p-7">
+          <h2 class="text-base font-semibold tracking-tight text-[var(--fg-primary)]">
+            {d.extensionTitle}
+          </h2>
+          <p class="mt-2 text-sm text-[var(--fg-secondary)]">
+            {d.extensionDesc}
+          </p>
+          <a
+            href="https://github.com/PassVisor/PassVisor/tree/main/browser-extension"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="mt-4 inline-flex text-sm font-medium text-[#0185c6] hover:underline"
+          >
+            {d.extensionCta}
+          </a>
+        </SpotlightCard>
+      </div>
+    </div>
+
+    <!-- SHA-256 Verification Section -->
+    <SpotlightCard class="mt-12">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="max-w-xl">
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--fg-primary)]">
+            {d.verifyTitle}
+          </h2>
+          <p class="mt-2 text-sm text-[var(--fg-secondary)]">
+            {d.verifyDesc}
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <Button
+            variant="secondary"
+            size="sm"
+            href={RELEASES_FALLBACK}
+            data-asset-link="checksums"
+            class="text-[var(--fg-primary)]"
+          >
+            {d.checksumFile}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            href="https://github.com/PassVisor/PassVisor/releases"
+            external={true}
+          >
+            {d.allReleases}
+          </Button>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-4 md:grid-cols-2">
+        <CodeCopyBox
+          id="cmd-win"
+          label="Windows (PowerShell)"
+          command="Get-FileHash .\PassVisor_*_x64-setup.exe -Algorithm SHA256"
+          copyLabel={d.copyBtn}
+          copiedLabel={d.copiedBtn}
+        />
+        <CodeCopyBox
+          id="cmd-android"
+          label="Android (APK Signature)"
+          command="apksigner verify --print-certs PassVisor-*-android-release.apk"
+          copyLabel={d.copyBtn}
+          copiedLabel={d.copiedBtn}
+        />
+      </div>
+    </SpotlightCard>
+  </section>
+
+  <script define:vars={{ latestLabel: d.latestLabel, directHint: d.directHint }}>
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return "";
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.round(bytes / 1024)} KB`;
+    }
+
+    async function hydrateDownloads() {
+      const metaEl = document.querySelector("[data-release-meta]");
+      if (!metaEl) return;
+
+      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-copy-target");
+          const code = targetId ? document.getElementById(targetId)?.textContent?.trim() : "";
+          if (!code) return;
+          try {
+            await navigator.clipboard.writeText(code);
+            const copied = btn.getAttribute("data-copied-label") || "Copied";
+            const orig = btn.getAttribute("data-copy-label") || "Copy";
+            const statusEl = targetId
+              ? document.querySelector(`[data-copy-status="${targetId}"]`)
+              : null;
+            btn.textContent = copied;
+            if (statusEl) statusEl.textContent = copied;
+            setTimeout(() => {
+              btn.textContent = orig;
+              if (statusEl) statusEl.textContent = "";
+            }, 1800);
+          } catch {}
+        });
+      });
+
+      try {
+        const res = await fetch("https://api.github.com/repos/PassVisor/PassVisor/releases/latest", {
+          headers: { Accept: "application/vnd.github+json" },
+        });
+        if (!res.ok) throw new Error("Release fetch failed");
+        const data = await res.json();
+        const tag = data.tag_name || "latest";
+        const published = data.published_at ? new Date(data.published_at).toLocaleDateString() : "";
+        metaEl.textContent = `${latestLabel}: ${tag}${published ? ` · ${published}` : ""} — ${directHint}`;
+
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const matchers = {
+          exe: (n) => /setup\.exe$/i.test(n) && !/\.sig$/i.test(n),
+          msi: (n) => /\.msi$/i.test(n) && !/\.sig$/i.test(n),
+          portable: (n) => /portable.*\.zip$/i.test(n),
+          apk: (n) => /\.apk$/i.test(n),
+          checksums: (n) => /SHA256SUMS\.txt$/i.test(n),
+        };
+
+        for (const [key, test] of Object.entries(matchers)) {
+          const found = assets.find((a) => test(a.name || ""));
+          if (found?.browser_download_url) {
+            const link = document.querySelector(`[data-asset-link="${key}"]`);
+            if (link) link.setAttribute("href", found.browser_download_url);
+            const sizeEl = document.querySelector(`[data-asset-size="${key}"]`);
+            if (sizeEl && found.size) sizeEl.textContent = `· ${formatBytes(found.size)}`;
+          }
+        }
+      } catch {
+        metaEl.textContent = `${latestLabel}: GitHub Releases — ${directHint}`;
+      }
+    }
+
+    document.addEventListener("astro:page-load", hydrateDownloads);
+  </script>
+</BaseLayout>

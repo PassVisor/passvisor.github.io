@@ -1,0 +1,19 @@
+---
+interface Props {
+  as?: "div" | "article";
+  class?: string;
+}
+
+const { as = "div", class: className = "" } = Astro.props;
+const classes = ["spotlight-surface rounded-2xl p-7 sm:p-8", className].filter(Boolean).join(" ");
+---
+
+{as === "article" ? (
+  <article class={classes}>
+    <slot />
+  </article>
+) : (
+  <div class={classes}>
+    <slot />
+  </div>
+)}

@@ -1,0 +1,66 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "./Button.astro";
+import SpotlightCard from "./SpotlightCard.astro";
+import { COPY, type Locale } from "../i18n/content";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const s = COPY[locale].security;
+---
+
+<BaseLayout
+  title={s.metaTitle}
+  description={s.metaDesc}
+  locale={locale}
+  currentPath={locale === "vi" ? "/vi/security" : "/security"}
+>
+  <section class="mx-auto max-w-4xl px-5 pt-16 pb-20 sm:px-8 sm:pt-24">
+    <div class="max-w-2xl">
+      <h1 class="text-3xl font-semibold tracking-[-0.03em] text-[var(--fg-primary)] sm:text-5xl">
+        {s.title}
+      </h1>
+      <p class="mt-4 text-base leading-relaxed text-[var(--fg-secondary)]">
+        {s.subtitle}
+      </p>
+    </div>
+
+    <div class="mt-14 space-y-6">
+      {s.sections.map((sec) => (
+        <SpotlightCard as="article" class="reveal">
+          <h2 class="text-xl font-semibold tracking-tight text-[var(--fg-primary)]">
+            {sec.title}
+          </h2>
+          <p class="mt-2 text-sm text-[var(--fg-secondary)]">{sec.summary}</p>
+          <ul class="mt-5 space-y-3 border-t border-[var(--border-hairline)] pt-5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            {sec.details.map((line) => (
+              <li class="flex items-start gap-3">
+                <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0185c6]" aria-hidden="true"></span>
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+        </SpotlightCard>
+      ))}
+    </div>
+
+    <div class="mt-12 border-t border-[var(--border-hairline)] pt-10 sm:flex sm:items-center sm:justify-between sm:gap-8">
+      <div>
+        <h2 class="text-lg font-semibold text-[var(--fg-primary)]">{s.reportTitle}</h2>
+        <p class="mt-2 text-sm text-[var(--fg-secondary)]">{s.reportBody}</p>
+      </div>
+      <Button
+        variant="secondary"
+        size="md"
+        href="https://github.com/PassVisor/PassVisor/security/advisories/new"
+        external={true}
+        class="mt-5 shrink-0 text-[var(--fg-primary)] sm:mt-0"
+      >
+        {s.reportCta}
+      </Button>
+    </div>
+  </section>
+</BaseLayout>

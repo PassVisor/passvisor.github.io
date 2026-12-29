@@ -1,0 +1,29 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  command: string;
+  copyLabel: string;
+  copiedLabel: string;
+}
+
+const { id, label, command, copyLabel, copiedLabel } = Astro.props;
+---
+
+<div class="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+  <div class="flex items-center justify-between text-xs text-[var(--fg-muted)]">
+    <span>{label}</span>
+    <button
+      type="button"
+      data-copy-target={id}
+      data-copy-label={copyLabel}
+      data-copied-label={copiedLabel}
+      aria-label={`${copyLabel} ${label}`}
+      class="inline-flex min-h-6 items-center px-1.5 font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer"
+    >
+      {copyLabel}
+    </button>
+    <span class="visually-hidden" aria-live="polite" data-copy-status={id}></span>
+  </div>
+  <pre id={id} class="mt-2 overflow-x-auto font-mono text-xs text-[var(--fg-primary)]"><code>{command}</code></pre>
+</div>

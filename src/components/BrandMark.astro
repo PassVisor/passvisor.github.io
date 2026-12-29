@@ -1,0 +1,23 @@
+---
+interface Props {
+  size?: "sm" | "md";
+  tagline?: string;
+}
+
+const { size = "md", tagline } = Astro.props;
+const iconDim = size === "sm" ? 20 : 24;
+const iconClass = size === "sm" ? "h-5 w-5" : "h-6 w-6";
+const textClass = size === "sm" ? "text-sm" : "text-[15px]";
+---
+
+<span class={`inline-flex items-center gap-2.5 font-semibold tracking-tight text-[var(--fg-primary)] ${textClass}`}>
+  <img
+    src="/brand/PassVisor_Logo-Minimal-Default.svg"
+    alt=""
+    width={iconDim}
+    height={iconDim}
+    class={iconClass}
+  />
+  <span>PassVisor</span>
+  {tagline && <span class="font-normal text-[var(--fg-muted)]">— {tagline}</span>}
+</span>

@@ -1,0 +1,425 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "../styles/global.css";
+import type { Locale } from "../i18n/content";
+import Navbar from "../components/Navbar.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  currentPath: string;
+}
+
+const { title, description, locale, currentPath } = Astro.props;
+---
+
+<!doctype html>
+<html lang={locale} class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- Google Search Console verification tag goes here -->
+    <link rel="icon" type="image/svg+xml" href="/brand/PassVisor_Logo-Minimal-Default.svg" />
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        const applyPrefs = (doc = document) => {
+          try {
+            const storedTheme = localStorage.getItem("pv_theme");
+            const theme = storedTheme === "light" ? "light" : "dark";
+            doc.documentElement.classList.toggle("dark", theme === "dark");
+            doc.documentElement.classList.toggle("light", theme === "light");
+            const meta = doc.querySelector('meta[name="color-scheme"]');
+            if (meta) meta.setAttribute("content", theme);
+          } catch {
+            doc.documentElement.classList.add("dark");
+          }
+          doc.documentElement.classList.add("js-ready");
+        };
+
+        applyPrefs();
+        document.addEventListener("astro:before-swap", (e) => {
+          applyPrefs(e.newDocument);
+        });
+      })();
+    </script>
+  </head>
+  <body class="min-h-dvh flex flex-col selection:bg-[#0185c6]/25 selection:text-inherit">
+    <div class="scroll-progress-bar" data-scroll-progress aria-hidden="true"></div>
+    <a href="#main-content" class="skip-link visually-hidden">
+      {locale === "vi" ? "Bỏ qua tới nội dung chính" : "Skip to main content"}
+    </a>
+
+    <!-- Interactive magnetic dot-matrix canvas + fine film grain -->
+    <canvas id="dot-field" class="dot-field-canvas" aria-hidden="true"></canvas>
+    <div class="grain-overlay" aria-hidden="true"></div>
+
+    <Navbar locale={locale} currentPath={currentPath} />
+
+    <main id="main-content" tabindex="-1" class="relative z-10 flex-1 outline-none">
+      <slot />
+    </main>
+
+    <div class="relative z-10">
+      <Footer locale={locale} />
+    </div>
+
+    <button
+      type="button"
+      data-back-to-top
+      aria-label={locale === "vi" ? "Lên đầu trang" : "Back to top"}
+      class="back-to-top btn-secondary spotlight-surface inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] cursor-pointer shadow-lg"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m18 15-6-6-6 6"></path>
+      </svg>
+    </button>
+
+    <script>
+      let pageAbort: AbortController | null = null;
+      let activeObserver: IntersectionObserver | null = null;
+      let themeObserver: MutationObserver | null = null;
+      let lastScrollProgress = 0;
+      let pendingRetractFrom = 0;
+
+      document.addEventListener("astro:before-preparation", () => {
+        pendingRetractFrom = lastScrollProgress;
+      });
+
+      function initDotField(signal: AbortSignal, prefersReduced: boolean) {
+        const canvas = document.getElementById("dot-field") as HTMLCanvasElement | null;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+
+        const SPACING = 28;
+        const BASE_R = 1.15;
+        const MAX_BOOST = 0.3; // +30% max size near pointer
+        const RADIUS = 155;
+        const RADIUS_SQ = RADIUS * RADIUS;
+        const MAX_PULL = 8.5;
+
+        const activeDots = new Map<string, { dx: number; dy: number; r: number; a: number }>();
+        let width = 0;
+        let height = 0;
+        let offsetX = 0;
+        let px = -9999;
+        let py = -9999;
+        let pointerActive = false;
+        let rafId = 0;
+
+        const drawFrame = (snap = false) => {
+          rafId = 0;
+          const isDark = document.documentElement.classList.contains("dark");
+          const rgb = isDark ? "228, 228, 231" : "24, 24, 27";
+          const baseA = isDark ? 0.14 : 0.16;
+          const boostA = isDark ? 0.34 : 0.36;
+          const scrollY = window.scrollY || 0;
+          const pagePy = py + scrollY;
+
+          ctx.clearRect(0, 0, width, height);
+          const startRow = Math.floor(scrollY / SPACING) - 1;
+          const endRow = Math.ceil((scrollY + height) / SPACING) + 1;
+          const cols = Math.ceil(width / SPACING) + 1;
+          const lerp = snap ? 1 : 0.16;
+          let needsNext = false;
+
+          ctx.fillStyle = `rgba(${rgb}, ${baseA})`;
+          ctx.beginPath();
+          const highlighted: Array<{ x: number; y: number; r: number; a: number }> = [];
+
+          for (let row = startRow; row <= endRow; row++) {
+            const pageY = row * SPACING;
+            const screenY = pageY - scrollY;
+            for (let col = 0; col <= cols; col++) {
+              const pageX = offsetX + col * SPACING;
+              const key = `${col},${row}`;
+              const existing = activeDots.get(key);
+
+              let tdx = 0;
+              let tdy = 0;
+              let tr = BASE_R;
+              let ta = baseA;
+              let inRange = false;
+
+              if (!prefersReduced && pointerActive) {
+                const dx = px - pageX;
+                const dy = pagePy - pageY;
+                const distSq = dx * dx + dy * dy;
+                if (distSq < RADIUS_SQ) {
+                  inRange = true;
+                  const dist = Math.sqrt(distSq);
+                  const t = 1 - dist / RADIUS;
+                  const ease = t * t * (3 - 2 * t);
+                  if (dist > 0.5) {
+                    const pull = MAX_PULL * ease;
+                    tdx = (dx / dist) * pull;
+                    tdy = (dy / dist) * pull;
+                  }
+                  tr = BASE_R * (1 + MAX_BOOST * ease);
+                  ta = baseA + boostA * ease;
+                }
+              }
+
+              if (!inRange && !existing) {
+                ctx.moveTo(pageX + BASE_R, screenY);
+                ctx.arc(pageX, screenY, BASE_R, 0, Math.PI * 2);
+                continue;
+              }
+
+              const st = existing ?? { dx: 0, dy: 0, r: BASE_R, a: baseA };
+              st.dx += (tdx - st.dx) * lerp;
+              st.dy += (tdy - st.dy) * lerp;
+              st.r += (tr - st.r) * lerp;
+              st.a += (ta - st.a) * lerp;
+
+              if (
+                !inRange &&
+                Math.abs(st.dx) < 0.05 &&
+                Math.abs(st.dy) < 0.05 &&
+                Math.abs(st.r - BASE_R) < 0.008 &&
+                Math.abs(st.a - baseA) < 0.004
+              ) {
+                activeDots.delete(key);
+                ctx.moveTo(pageX + BASE_R, screenY);
+                ctx.arc(pageX, screenY, BASE_R, 0, Math.PI * 2);
+              } else {
+                activeDots.set(key, st);
+                if (
+                  !snap &&
+                  (Math.abs(tdx - st.dx) > 0.05 ||
+                    Math.abs(tdy - st.dy) > 0.05 ||
+                    Math.abs(tr - st.r) > 0.008 ||
+                    Math.abs(ta - st.a) > 0.004)
+                ) {
+                  needsNext = true;
+                }
+                highlighted.push({ x: pageX + st.dx, y: screenY + st.dy, r: st.r, a: st.a });
+              }
+            }
+          }
+
+          ctx.fill();
+          for (const h of highlighted) {
+            ctx.fillStyle = `rgba(${rgb}, ${h.a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          for (const key of activeDots.keys()) {
+            const row = Number(key.slice(key.indexOf(",") + 1));
+            if (row < startRow - 4 || row > endRow + 4) activeDots.delete(key);
+          }
+
+          if (needsNext) rafId = requestAnimationFrame(() => drawFrame(false));
+        };
+
+        const schedule = () => {
+          if (!rafId) rafId = requestAnimationFrame(() => drawFrame(false));
+        };
+
+        const resize = () => {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          offsetX = (width % SPACING) / 2;
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawFrame(true);
+        };
+
+        themeObserver = new MutationObserver(() => drawFrame(true));
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+
+        resize();
+        window.addEventListener("scroll", schedule, { passive: true, signal });
+        window.addEventListener("resize", resize, { passive: true, signal });
+        if (!prefersReduced) {
+          window.addEventListener(
+            "pointermove",
+            (e) => {
+              px = e.clientX;
+              py = e.clientY;
+              pointerActive = true;
+              schedule();
+            },
+            { passive: true, signal }
+          );
+          window.addEventListener(
+            "pointerleave",
+            () => {
+              pointerActive = false;
+              schedule();
+            },
+            { passive: true, signal }
+          );
+        }
+        signal.addEventListener("abort", () => {
+          if (rafId) cancelAnimationFrame(rafId);
+        });
+      }
+
+      function initInteractiveEffects() {
+        pageAbort?.abort();
+        activeObserver?.disconnect();
+        themeObserver?.disconnect();
+
+        pageAbort = new AbortController();
+        const { signal } = pageAbort;
+        const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        initDotField(signal, prefersReduced);
+
+        // 1. O(1) monochrome spotlight border tracking (only updates the hovered element)
+        window.addEventListener(
+          "pointermove",
+          (ev) => {
+            const target = (ev.target as Element | null)?.closest<HTMLElement>(".spotlight-surface");
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            target.style.setProperty("--spot-x", `${ev.clientX - rect.left}px`);
+            target.style.setProperty("--spot-y", `${ev.clientY - rect.top}px`);
+          },
+          { passive: true, signal }
+        );
+
+        // 2. Scroll fade-in observer
+        const animatedEls = Array.from(
+          document.querySelectorAll<HTMLElement>(".pillar-reveal, .reveal")
+        );
+        if (!prefersReduced && "IntersectionObserver" in window && animatedEls.length > 0) {
+          activeObserver = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("is-visible");
+                  activeObserver?.unobserve(entry.target);
+                }
+              }
+            },
+            { threshold: 0.04, rootMargin: "0px 0px -24px 0px" }
+          );
+          const vh = window.innerHeight || 900;
+          for (const el of animatedEls) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < vh * 0.94 && rect.bottom > 0) {
+              el.classList.add("is-visible");
+            } else {
+              activeObserver.observe(el);
+            }
+          }
+        } else {
+          animatedEls.forEach((el) => el.classList.add("is-visible"));
+        }
+
+        // 3. Theme toggle + cross-tab sync
+        const applyTheme = (next: "dark" | "light") => {
+          document.documentElement.classList.toggle("dark", next === "dark");
+          document.documentElement.classList.toggle("light", next === "light");
+          document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", next);
+          document
+            .querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")
+            .forEach((b) => b.setAttribute("aria-pressed", String(next === "dark")));
+        };
+
+        applyTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+        document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+          btn.addEventListener(
+            "click",
+            () => {
+              const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+              applyTheme(next);
+              try {
+                localStorage.setItem("pv_theme", next);
+              } catch {}
+            },
+            { signal }
+          );
+        });
+        window.addEventListener(
+          "storage",
+          (e) => {
+            if (e.key === "pv_theme" && (e.newValue === "light" || e.newValue === "dark")) {
+              applyTheme(e.newValue);
+            }
+          },
+          { signal }
+        );
+
+        // 4. Scroll progress bar (exact 100% + smooth retract on page swap) + Back-to-top
+        const progressEl = document.querySelector<HTMLElement>("[data-scroll-progress]");
+        const topBtn = document.querySelector<HTMLButtonElement>("[data-back-to-top]");
+
+        const getProgress = () => {
+          const scrollY = window.scrollY || 0;
+          const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          if (max <= 1) return 0;
+          return scrollY >= max - 2 ? 1 : Math.max(0, Math.min(1, scrollY / max));
+        };
+
+        const syncScrollUI = () => {
+          const ratio = getProgress();
+          lastScrollProgress = ratio;
+          if (progressEl) {
+            progressEl.classList.remove("is-instant", "is-retracting");
+            progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+          }
+          topBtn?.classList.toggle("is-visible", (window.scrollY || 0) > window.innerHeight * 0.65);
+        };
+
+        const initialRatio = getProgress();
+        const retractFrom = pendingRetractFrom;
+        pendingRetractFrom = 0;
+
+        if (progressEl && !prefersReduced && retractFrom > 0.02 && initialRatio < 0.05) {
+          progressEl.classList.add("is-instant");
+          progressEl.style.transform = `scaleX(${retractFrom.toFixed(4)})`;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              progressEl.classList.remove("is-instant");
+              progressEl.classList.add("is-retracting");
+              progressEl.style.transform = `scaleX(${initialRatio.toFixed(4)})`;
+            });
+          });
+          lastScrollProgress = initialRatio;
+        } else {
+          syncScrollUI();
+        }
+
+        let uiRaf = 0;
+        const onUiScroll = () => {
+          if (uiRaf) return;
+          uiRaf = requestAnimationFrame(() => {
+            uiRaf = 0;
+            syncScrollUI();
+          });
+        };
+        window.addEventListener("scroll", onUiScroll, { passive: true, signal });
+        window.addEventListener("resize", onUiScroll, { passive: true, signal });
+        signal.addEventListener("abort", () => {
+          if (uiRaf) cancelAnimationFrame(uiRaf);
+        });
+
+        topBtn?.addEventListener(
+          "click",
+          () => window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" }),
+          { signal }
+        );
+      }
+
+      document.addEventListener("astro:page-load", initInteractiveEffects);
+      if (document.readyState !== "loading") {
+        initInteractiveEffects();
+      }
+    </script>
+  </body>
+</html>

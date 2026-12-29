@@ -1,0 +1,38 @@
+---
+import { COPY, type Locale } from "../i18n/content";
+import BrandMark from "./BrandMark.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = COPY[locale].footer;
+const prefix = locale === "vi" ? "/vi" : "";
+---
+
+<footer class="mt-24 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/75 backdrop-blur-xl">
+  <div class="mx-auto flex max-w-[1400px] flex-col gap-8 px-5 py-12 sm:px-8 lg:px-10 md:flex-row md:items-center md:justify-between">
+    <div class="flex flex-col gap-1.5">
+      <BrandMark size="sm" tagline={t.tagline} />
+      <p class="text-xs text-[var(--fg-muted)]">
+        {t.credit} · {t.license}
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[var(--fg-secondary)]">
+      <a href={`${prefix}/download`} class="transition-colors hover:text-[var(--fg-primary)]">{t.links.download}</a>
+      <a href={`${prefix}/security`} class="transition-colors hover:text-[var(--fg-primary)]">{t.links.security}</a>
+      <a href={`${prefix}/privacy`} class="transition-colors hover:text-[var(--fg-primary)]">{t.links.privacy}</a>
+      <a href={`${prefix}/terms`} class="transition-colors hover:text-[var(--fg-primary)]">{t.links.terms}</a>
+      <a
+        href="https://github.com/PassVisor/PassVisor"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-[var(--fg-primary)]"
+      >
+        {t.links.github}
+      </a>
+    </div>
+  </div>
+</footer>

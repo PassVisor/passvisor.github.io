@@ -1,0 +1,115 @@
+---
+interface Props {
+  kind: "laptop" | "phone";
+  src: string;
+  lightSrc?: string;
+  alt: string;
+  priority?: boolean;
+}
+
+const { kind, src, lightSrc, alt, priority = false } = Astro.props;
+const loading = priority ? "eager" : "lazy";
+const fetchpriority = priority ? "high" : "auto";
+---
+
+{kind === "laptop" ? (
+  <div class="w-full">
+    <div class="laptop-shell">
+      <div class="laptop-lid">
+        <div class="laptop-camera" aria-hidden="true"></div>
+        <div class="laptop-screen">
+          {lightSrc ? (
+            <>
+              <img
+                src={src}
+                alt={alt}
+                width="2138"
+                height="1350"
+                loading={loading}
+                fetchpriority={fetchpriority}
+                class="hero-shot-dark block w-full h-auto"
+              />
+              <img
+                src={lightSrc}
+                alt={alt}
+                width="2138"
+                height="1350"
+                loading={loading}
+                class="hero-shot-light block w-full h-auto"
+              />
+            </>
+          ) : (
+            <img
+              src={src}
+              alt={alt}
+              width="2560"
+              height="1600"
+              loading={loading}
+              fetchpriority={fetchpriority}
+              class="block w-full h-auto"
+            />
+          )}
+        </div>
+      </div>
+      <div class="laptop-hinge" aria-hidden="true"></div>
+      <div class="laptop-deck-wrap" aria-hidden="true">
+        <div class="laptop-deck">
+          <div class="laptop-keyboard">
+            <div class="kb-row kb-row-fn">{Array.from({ length: 14 }).map(() => <span class="kb-key"></span>)}</div>
+            <div class="kb-row kb-row-main">{Array.from({ length: 13 }).map(() => <span class="kb-key"></span>)}</div>
+            <div class="kb-row kb-row-main">{Array.from({ length: 13 }).map(() => <span class="kb-key"></span>)}</div>
+            <div class="kb-row kb-row-main">{Array.from({ length: 13 }).map(() => <span class="kb-key"></span>)}</div>
+            <div class="kb-row kb-row-bottom">{Array.from({ length: 8 }).map(() => <span class="kb-key"></span>)}</div>
+          </div>
+          <div class="laptop-trackpad"></div>
+        </div>
+        <div class="laptop-front-lip">
+          <div class="laptop-notch"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+) : (
+  <div class="w-full flex justify-center">
+    <div class="phone-shell">
+      <div class="phone-top-bar" aria-hidden="true">
+        <div class="phone-speaker"></div>
+        <div class="phone-camera-pill">
+          <span class="phone-camera-lens"></span>
+          <span class="phone-camera-sensor"></span>
+        </div>
+      </div>
+      <div class="phone-screen">
+        {lightSrc ? (
+          <>
+            <img
+              src={src}
+              alt={alt}
+              width="1440"
+              height="2960"
+              loading={loading}
+              class="hero-shot-dark block w-full h-auto"
+            />
+            <img
+              src={lightSrc}
+              alt={alt}
+              width="1440"
+              height="2960"
+              loading={loading}
+              class="hero-shot-light block w-full h-auto"
+            />
+          </>
+        ) : (
+          <img
+            src={src}
+            alt={alt}
+            width="1440"
+            height="2960"
+            loading={loading}
+            class="block w-full h-auto"
+          />
+        )}
+      </div>
+    </div>
+  </div>
+)}
