@@ -252,39 +252,80 @@ export const COPY: Record<Locale, SiteCopy> = {
     privacy: {
       metaTitle: "Privacy Policy — PassVisor",
       metaDesc:
-        "PassVisor collects no telemetry, operates no backend servers, and never sees your passwords.",
+        "PassVisor collects no telemetry, operates no backend servers, and adheres to Google API Services User Data Policy (Limited Use).",
       title: "Privacy Policy",
-      updated: "Last updated: December 29, 2026",
+      updated: "Effective Date: December 25, 2026 · Last Updated: December 29, 2026",
       intro:
-        "PassVisor is developed by MinkWungNe Studio as an offline-first, zero-knowledge password manager for Windows, Android (com.minkwungne.passvisor), and desktop browsers.",
+        "PassVisor is developed by MinkWungNe Studio as an open-source, zero-knowledge, offline-first password manager and 2FA authenticator covering PassVisor Desktop (Windows / Linux / macOS), PassVisor for Android (com.minkwungne.passvisor), and the PassVisor Browser Extension (Chrome, Edge, Brave, Firefox MV3).",
       sections: [
         {
-          heading: "1. No Servers, No Accounts, No Tracking",
+          heading: "1. Summary & Core Principle (Zero-Knowledge, Local-First)",
           paragraphs: [
-            "MinkWungNe Studio does not operate backend servers for PassVisor, does not create or host user accounts, and cannot access, read, or recover your Master Password, logins, passkeys, 2FA secrets, notes, or attachments.",
-            "PassVisor contains zero analytics, zero advertising SDKs, and zero crash-reporting telemetry.",
+            "We operate no backend servers. MinkWungNe Studio does not host user accounts, does not store your vault, and cannot access, view, or recover your Master Password, passwords, Passkeys, 2FA secrets, notes, or file attachments.",
+            "We collect no personal data, analytics, telemetry, crash reports, or advertising identifiers. We do not display advertisements, do not track you, and do not sell, rent, or share any user data with third parties.",
+            "All vault operations happen locally on your device. Outbound network connections occur only when you explicitly enable an optional feature listed in Section 4.",
           ],
         },
         {
-          heading: "2. Local Storage & Optional Cloud Sync",
+          heading: "2. Local Data Storage, Encryption & Security",
           paragraphs: [
-            "All vault data is encrypted locally on your device using Argon2id and XChaCha20-Poly1305 before being saved to SQLite.",
-            "If you choose to enable Cloud Sync (Google Drive, OneDrive, S3-compatible storage, WebDAV, or a synced folder), PassVisor uploads only end-to-end encrypted vault envelopes directly between your device and your chosen storage provider.",
-            "For Google Drive, PassVisor requests only the restricted drive.appdata scope, which limits access strictly to a hidden app-specific folder and cannot read your personal Drive files. PassVisor's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.",
+            "All vault content is stored locally on your device in an encrypted SQLite database (vault.db). Your Master Password is never stored; a 256-bit key is derived locally using Argon2id (RFC 9106) and encrypts every entry, Passkey private key, TOTP secret, and attachment with XChaCha20-Poly1305 authenticated encryption.",
+            "PassVisor generates a random local UUID v4 (local_device_id) stored only inside your local database and encrypted sync deltas solely to resolve multi-device merge conflicts deterministically. It is never derived from hardware identifiers (IMEI, MAC address, Android ID, Advertising ID) and is never sent to MinkWungNe Studio.",
+            "Decrypted keys and sensitive fields are zeroized in RAM upon lock or inactivity timeout. Copied passwords are marked sensitive on Android and automatically cleared from the clipboard after 30 seconds. Android builds disable cloud backups (android:allowBackup=\"false\") and enforce FLAG_SECURE to block screenshots and recents-screen thumbnails.",
           ],
         },
         {
-          heading: "3. Optional Network Features",
+          heading: "3. Device Permissions & System Integrations",
           paragraphs: [
-            "Update Checks: When enabled in Settings, PassVisor Desktop checks official GitHub Releases metadata (PassVisor/PassVisor) to notify you of new versions, and PassVisor for Android uses Google Play In-App Updates. No vault data or personal identifiers are transmitted.",
-            "Leak Checks (Opt-In): When you manually run a password leak check, PassVisor sends only the first 5 characters of a SHA-1 hash (k-Anonymity) to Have I Been Pwned from the Rust backend.",
+            "Camera (Android, optional): Used solely when you choose to scan a 2FA TOTP QR code. Camera frames are processed locally on-device in memory; no photos or videos are saved or transmitted.",
+            "Installed Apps List & Android Autofill / Credential Manager: Used locally on-device solely to match and autofill logins or Passkeys after you authenticate. Screen contents and installed app lists are never logged or sent off-device.",
+            "Hardware Biometrics & Physical Security Keys: Unlocks your local vault via AndroidKeyStore, Windows Hello (TPM CNG / DPAPI), or Windows WebAuthn (FIDO2 hmac-secret). Biometric templates are handled exclusively by your OS.",
+            "Browser Extension & Network: The extension communicates strictly with PassVisor Desktop on the same computer via local IPC (Named Pipe / Unix Domain Socket). Network access is used exclusively for optional features in Section 4; the UI WebView enforces an offline Content Security Policy.",
           ],
         },
         {
-          heading: "4. Contact",
+          heading: "4. Optional Network Features (Strictly Opt-In)",
           paragraphs: [
-            "Developer: MinkWungNe Studio — Support: minkwungne.support@gmail.com",
-            "Source code & issue tracker: https://github.com/PassVisor/PassVisor",
+            "Bring-Your-Own-Storage (BYOS) Cloud Sync: When you connect a sync provider, PassVisor encrypts all vault deltas, checkpoints, attachments, and Passkeys locally before uploading directly from your device to your chosen storage provider.",
+            "Google Drive (appDataFolder): Connects directly to Google APIs (accounts.google.com, oauth2.googleapis.com, www.googleapis.com) via OAuth 2.0 PKCE on Desktop and Google Play Services Authorization on Android using the minimal scope https://www.googleapis.com/auth/drive.appdata. PassVisor can only read and write encrypted files inside its own hidden application folder and cannot access any other files on your Google Drive. Your Google email is displayed locally solely to show which account is connected and stored encrypted in sync_state.",
+            "Microsoft OneDrive (App Folder) & S3 / WebDAV: OneDrive uses minimal scopes (Files.ReadWrite.AppFolder, offline_access, User.Read) limited to OneDrive/Apps/PassVisor. S3-compatible storage (Cloudflare R2, MinIO, AWS S3, Backblaze B2) and WebDAV connect directly to your configured server using locally encrypted credentials.",
+            "Opt-In Password Breach Check (Have I Been Pwned): When you manually click Check for Breaches, only the first 5 hex characters of each password's SHA-1 hash (k-Anonymity with Add-Padding: true) are sent over HTTPS TLS from Rust. Plaintext passwords and full hashes never leave your device.",
+            "Application Update Checks: When enabled in Settings, PassVisor Desktop reads release metadata from official GitHub Releases (PassVisor/PassVisor) to notify you of new versions, and PassVisor for Android uses Google Play In-App Updates. No vault data or personal identifiers are transmitted.",
+          ],
+        },
+        {
+          heading: "5. Google API Services User Data Policy (Limited Use Disclosure)",
+          paragraphs: [
+            "PassVisor's use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy (https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.",
+            "Specifically, PassVisor requests only the https://www.googleapis.com/auth/drive.appdata scope to store and synchronize your end-to-end encrypted vault backups in your own Google Drive hidden app folder.",
+            "PassVisor does not transfer Google user data to third parties, does not use Google user data for serving advertisements, does not use Google user data to develop, improve, or train generalized AI or machine learning models, and does not allow humans to read user data.",
+          ],
+        },
+        {
+          heading: "6. Data Retention, User Control & Deletion",
+          paragraphs: [
+            "Because MinkWungNe Studio operates no servers and hosts no user accounts, you have complete, immediate control over your data. You can delete your local vault anytime by uninstalling the app, clearing app storage on Android, or deleting vault.db on Desktop.",
+            "Disconnect any sync provider anytime under Settings → Cloud Sync → Disconnect to remove stored OAuth tokens and credentials locally.",
+            "Google Drive users can revoke PassVisor's access at https://myaccount.google.com/permissions and delete hidden app data via Google Drive Settings → Manage apps → PassVisor → Delete hidden app data. OneDrive users can revoke access at https://account.live.com/consent/Manage and delete OneDrive/Apps/PassVisor. S3, WebDAV, and Synced Folder users can delete the PassVisorSync directory directly.",
+          ],
+        },
+        {
+          heading: "7. Children's Privacy",
+          paragraphs: [
+            "PassVisor is a general-audience utility and is not directed to children under the age of 13 (or the minimum age required by applicable local law). We do not knowingly collect personal information from children.",
+          ],
+        },
+        {
+          heading: "8. Changes to This Privacy Policy",
+          paragraphs: [
+            "We may update this Privacy Policy from time to time when new optional features are introduced. Updates will be reflected by a revised Last Updated date at the top of this page and published before the corresponding app update takes effect.",
+          ],
+        },
+        {
+          heading: "9. Contact Us",
+          paragraphs: [
+            "Developer: MinkWungNe Studio · Support Email: minkwungne.support@gmail.com",
+            "Source Code & Issue Tracker: https://github.com/PassVisor/PassVisor · Security Policy: https://github.com/PassVisor/PassVisor/blob/main/SECURITY.md",
           ],
         },
       ],
@@ -473,39 +514,80 @@ export const COPY: Record<Locale, SiteCopy> = {
     privacy: {
       metaTitle: "Chính sách Quyền riêng tư — PassVisor",
       metaDesc:
-        "PassVisor không thu thập dữ liệu đo đạc, không vận hành máy chủ và không bao giờ thấy mật khẩu của bạn.",
+        "PassVisor không thu thập telemetry, không vận hành máy chủ và tuân thủ Google API Services User Data Policy (Limited Use).",
       title: "Chính sách Quyền riêng tư",
-      updated: "Cập nhật lần cuối: 29/12/2026",
+      updated: "Ngày hiệu lực: 25/12/2026 · Cập nhật lần cuối: 29/12/2026",
       intro:
-        "PassVisor được phát triển bởi MinkWungNe Studio dưới dạng ứng dụng quản lý mật khẩu ngoại tuyến, không biết dữ liệu người dùng (Zero-Knowledge) cho Windows, Android (com.minkwungne.passvisor) và tiện ích trình duyệt.",
+        "PassVisor được phát triển bởi MinkWungNe Studio dưới dạng ứng dụng quản lý mật khẩu và xác thực 2FA mã nguồn mở, ưu tiên ngoại tuyến (Zero-Knowledge, Local-First) cho PassVisor Desktop (Windows / Linux / macOS), PassVisor Android (com.minkwungne.passvisor) và Tiện ích trình duyệt (Chrome, Edge, Brave, Firefox MV3).",
       sections: [
         {
-          heading: "1. Không máy chủ, không tài khoản, không theo dõi",
+          heading: "1. Tóm tắt & Nguyên tắc cốt lõi (Zero-Knowledge, Local-First)",
           paragraphs: [
-            "MinkWungNe Studio không vận hành máy chủ lưu trữ cho PassVisor, không tạo tài khoản người dùng và không thể truy cập, đọc hay khôi phục Mật khẩu chính, thông tin đăng nhập, Passkey, mã 2FA, ghi chú hay tệp đính kèm của bạn.",
-            "PassVisor không tích hợp công cụ phân tích hành vi, không SDK quảng cáo và không gửi báo cáo sự cố ngầm.",
+            "Chúng tôi không vận hành máy chủ lưu trữ. MinkWungNe Studio không tạo tài khoản người dùng, không lưu kho mật khẩu của bạn và không thể truy cập, xem hay khôi phục Mật khẩu chính, mật khẩu, Passkey, mã 2FA, ghi chú hay tệp đính kèm.",
+            "Chúng tôi không thu thập dữ liệu cá nhân, công cụ phân tích hành vi, telemetry, báo cáo lỗi tự động hay mã định danh quảng cáo; không hiển thị quảng cáo và không bán hay chia sẻ dữ liệu người dùng cho bên thứ ba.",
+            "Mọi thao tác kho diễn ra cục bộ trên thiết bị. Kết nối mạng ra ngoài chỉ xảy ra khi bạn chủ động bật các tính năng tùy chọn ở Mục 4.",
           ],
         },
         {
-          heading: "2. Lưu trữ cục bộ & Đồng bộ đám mây tùy chọn",
+          heading: "2. Lưu trữ cục bộ, Mã hóa & Bảo mật",
           paragraphs: [
-            "Toàn bộ dữ liệu kho được mã hóa cục bộ trên thiết bị bằng Argon2id và XChaCha20-Poly1305 trước khi ghi vào SQLite.",
-            "Khi bạn chủ động bật Đồng bộ đám mây (Google Drive, OneDrive, S3, WebDAV hoặc thư mục đồng bộ), PassVisor chỉ truyền các gói dữ liệu đã mã hóa đầu cuối trực tiếp giữa thiết bị của bạn và nhà cung cấp lưu trữ bạn chọn.",
-            "Với Google Drive, PassVisor chỉ xin quyền giới hạn drive.appdata — chỉ truy cập thư mục ẩn riêng của ứng dụng và không thể đọc tệp cá nhân trên Drive của bạn, tuân thủ đầy đủ chính sách Google API Services User Data Policy (Limited Use).",
+            "Toàn bộ nội dung kho được lưu cục bộ trong cơ sở dữ liệu SQLite mã hóa (vault.db). Mật khẩu chính không bao giờ được lưu; khóa 256-bit được dẫn xuất cục bộ bằng Argon2id (RFC 9106) và mã hóa từng mục, khóa bí mật Passkey, mã 2FA và tệp đính kèm bằng XChaCha20-Poly1305.",
+            "PassVisor tạo một mã UUID v4 ngẫu nhiên cục bộ (local_device_id) chỉ lưu trong cơ sở dữ liệu và gói đồng bộ mã hóa để xử lý xung đột giữa các thiết bị, không lấy từ định danh phần cứng (IMEI, MAC, Android ID) và không gửi về MinkWungNe Studio.",
+            "Khóa và dữ liệu giải mã được xóa sạch trong RAM (zeroize) khi khóa ứng dụng; mật khẩu sao chép tự xóa khỏi clipboard sau 30 giây. Bản Android tắt sao lưu đám mây (android:allowBackup=\"false\") và bật FLAG_SECURE chống chụp màn hình.",
           ],
         },
         {
-          heading: "3. Các kết nối mạng tùy chọn",
+          heading: "3. Quyền thiết bị & Tích hợp hệ thống",
           paragraphs: [
-            "Kiểm tra cập nhật: Khi bật trong Cài đặt, PassVisor Desktop đọc thông tin bản phát hành từ GitHub Releases chính thức (PassVisor/PassVisor), còn PassVisor Android dùng Google Play In-App Updates. Không gửi bất kỳ dữ liệu kho hay định danh cá nhân nào.",
-            "Kiểm tra lộ mật khẩu (chủ động): Khi bạn bấm kiểm tra, PassVisor chỉ gửi 5 ký tự đầu của mã băm SHA-1 (k-Anonymity) tới Have I Been Pwned từ tầng Rust.",
+            "Camera (Android, tùy chọn): Chỉ dùng khi bạn quét mã QR 2FA TOTP; khung hình xử lý trực tiếp trên RAM thiết bị, không lưu hay truyền đi.",
+            "Danh sách ứng dụng, Android Autofill & Credential Manager: Chỉ xử lý cục bộ trên thiết bị để ghép và tự điền tài khoản hoặc Passkey sau khi bạn xác thực.",
+            "Sinh trắc học & Khóa cứng bảo mật: Mở khóa kho cục bộ qua AndroidKeyStore, Windows Hello (TPM CNG / DPAPI) hoặc khóa FIDO2 (webauthn.dll). Dữ liệu sinh trắc học chỉ do hệ điều hành quản lý.",
+            "Tiện ích trình duyệt & Mạng: Tiện ích chỉ giao tiếp nội bộ với PassVisor Desktop trên cùng máy tính qua IPC cục bộ. Quyền mạng chỉ dùng cho các tính năng tùy chọn ở Mục 4; WebView bị khóa ngoại tuyến hoàn toàn bằng CSP.",
           ],
         },
         {
-          heading: "4. Liên hệ",
+          heading: "4. Các tính năng mạng tùy chọn (Chủ động bật)",
           paragraphs: [
-            "Nhà phát triển: MinkWungNe Studio — Hỗ trợ: minkwungne.support@gmail.com",
-            "Mã nguồn & theo dõi lỗi: https://github.com/PassVisor/PassVisor",
+            "Đồng bộ đám mây tự chọn (BYOS Cloud Sync): Mọi gói dữ liệu đồng bộ, tệp đính kèm và Passkey đều được mã hóa cục bộ trước khi tải thẳng từ thiết bị của bạn lên nhà cung cấp lưu trữ bạn chọn.",
+            "Google Drive (appDataFolder): Kết nối trực tiếp Google APIs qua OAuth 2.0 PKCE với phạm vi tối thiểu https://www.googleapis.com/auth/drive.appdata. PassVisor chỉ đọc/ghi tệp mã hóa trong thư mục ẩn riêng của ứng dụng và không thể truy cập tệp cá nhân trên Drive của bạn.",
+            "Microsoft OneDrive (App Folder) & S3 / WebDAV: OneDrive dùng phạm vi tối thiểu (Files.ReadWrite.AppFolder, offline_access, User.Read) giới hạn trong OneDrive/Apps/PassVisor. S3 (Cloudflare R2, MinIO, AWS S3, Backblaze B2) và WebDAV kết nối trực tiếp tới máy chủ bạn cấu hình.",
+            "Kiểm tra lộ mật khẩu (Have I Been Pwned): Chỉ gửi 5 ký tự đầu của mã băm SHA-1 (k-Anonymity với Add-Padding: true) qua HTTPS TLS khi bạn bấm kiểm tra thủ công; mật khẩu gốc và mã băm đầy đủ không bao giờ rời khỏi máy.",
+            "Kiểm tra cập nhật ứng dụng: Khi bật trong Cài đặt, PassVisor Desktop đọc thông tin phiên bản từ GitHub Releases chính thức (PassVisor/PassVisor), còn Android dùng Google Play In-App Updates. Không gửi bất kỳ dữ liệu kho hay định danh cá nhân nào.",
+          ],
+        },
+        {
+          heading: "5. Chính sách Dữ liệu Người dùng Google API (Limited Use)",
+          paragraphs: [
+            "Việc sử dụng và truyền tải thông tin nhận từ Google APIs của PassVisor tuân thủ đầy đủ Google API Services User Data Policy (https://developers.google.com/terms/api-services-user-data-policy), bao gồm các yêu cầu Limited Use.",
+            "PassVisor chỉ xin quyền https://www.googleapis.com/auth/drive.appdata để lưu trữ và đồng bộ bản sao lưu kho đã mã hóa đầu cuối trong thư mục ẩn riêng trên Google Drive của bạn.",
+            "PassVisor không chuyển dữ liệu người dùng Google cho bên thứ ba, không dùng cho quảng cáo, không dùng để huấn luyện mô hình AI/ML và không cho phép con người đọc dữ liệu người dùng.",
+          ],
+        },
+        {
+          heading: "6. Lưu giữ dữ liệu, Quyền kiểm soát & Xóa dữ liệu",
+          paragraphs: [
+            "Vì MinkWungNe Studio không vận hành máy chủ hay tài khoản người dùng, bạn toàn quyền kiểm soát và xóa dữ liệu ngay lập tức bằng cách gỡ ứng dụng, xóa dữ liệu ứng dụng trên Android hoặc xóa file vault.db trên máy tính.",
+            "Bạn có thể ngắt kết nối đồng bộ bất cứ lúc nào tại Cài đặt → Đồng bộ đám mây → Ngắt kết nối để xóa token OAuth lưu cục bộ.",
+            "Với Google Drive: thu hồi quyền tại https://myaccount.google.com/permissions và xóa dữ liệu ẩn trong Google Drive → Cài đặt → Quản lý ứng dụng → PassVisor. Với OneDrive: thu hồi tại https://account.live.com/consent/Manage và xóa thư mục OneDrive/Apps/PassVisor.",
+          ],
+        },
+        {
+          heading: "7. Quyền riêng tư của trẻ em",
+          paragraphs: [
+            "PassVisor là tiện ích phổ thông và không hướng tới trẻ em dưới 13 tuổi (hoặc độ tuổi tối thiểu theo luật địa phương). Chúng tôi không cố ý thu thập thông tin cá nhân từ trẻ em.",
+          ],
+        },
+        {
+          heading: "8. Thay đổi chính sách",
+          paragraphs: [
+            "Chính sách này có thể được cập nhật khi có tính năng tùy chọn mới. Mọi thay đổi sẽ được ghi rõ ngày cập nhật mới nhất ở đầu trang và công bố trước khi bản cập nhật ứng dụng có hiệu lực.",
+          ],
+        },
+        {
+          heading: "9. Liên hệ",
+          paragraphs: [
+            "Nhà phát triển: MinkWungNe Studio · Email hỗ trợ: minkwungne.support@gmail.com",
+            "Mã nguồn & Theo dõi lỗi: https://github.com/PassVisor/PassVisor · Chính sách bảo mật: https://github.com/PassVisor/PassVisor/blob/main/SECURITY.md",
           ],
         },
       ],
